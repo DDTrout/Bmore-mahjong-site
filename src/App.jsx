@@ -3,83 +3,172 @@ import React from "react";
 const logoSrc = "/BMM LOGO.png";
 const registrationUrl = "https://forms.gle/o1Hwyrj5sqdB4cM27";
 
-const popUpEvents = [
+import "./events.css";
+
+const venues = {
+  peabody: ["Peabody Heights Brewery", "/Peabody Logo.png"],
+  union: ["Union Craft Brewing", "/Union Craft Logo.png"],
+  true: ["True Chesapeake", "/events/true.png"],
+  books: ["La Petite Mort Books & Gifts", "/events/books.png"],
+  pickles: ["Pickles Pub", "/events/pickles.png"],
+  farmacy: ["Farmacy Brewing", "/events/farmacy.png"],
+  pickett: ["Pickett Brewing Company", "/events/pickett.png"],
+  harford: ["Harford Vineyard & Winery", "/events/harford.png"]
+};
+
+const groups = [
   {
-    name: "GiftPoke",
-    title: "Mahjong & Mimosas",
-    logo: "/GiftPoke Logo.png",
-    location: "Lutherville, Maryland",
-    date: "Sunday, October 25, 2026",
-    time: "11:30 AM – 2:30 PM",
+    id: "open-play", title: "Monthly Open Play", subtitle: "at Bmore Mahjong’s Home Breweries", price: 25, openOnly: true,
+    intro: "Comfortable playing on your own? Join us for monthly social games at our two home breweries.",
+    rows: [
+      ["peabody", "Open play", "01-11 02-08 04-05 06-07"],
+      ["union", "Open play", "01-12 03-16 05-11"]
+    ]
   },
   {
-    name: "Joanna's Cafe",
-    logo: "/Joannas Cafe Logo.png",
-    location: "Dundalk, Maryland",
-    date: "Tuesday, October 27, 2026",
-    time: "6:00 PM – 8:30 PM",
+    id: "lessons", title: "Instructional Events & Lessons",
+    intro: "New to American mahjong? Learn the tiles, how to read the card and how to play your first hand.",
+    rows: [
+      ["books", "Intro", "01-10"],
+      ["farmacy", "Intro", "02-07"],
+      ["union", "Intro", "02-16 04-13* 06-15"],
+      ["peabody", "Intro", "03-08 05-10"]
+    ]
   },
   {
-    name: "Pickett Brewing Company",
-    logo: "/pickett-brewing-logo.png",
-    location: "Baltimore, Maryland",
-    date: "Saturday, November 7, 2026",
-    time: "12:30 PM – 3:00 PM",
-  },
-  {
-    name: "Farmacy Brewing",
-    logo: "/farmacy-brewing-logo.jpeg",
-    location: "Reisterstown, Maryland",
-    date: "Sunday, November 8, 2026",
-    time: "2:00 PM – 4:30 PM",
-  },
-  {
-    name: "Harford Vineyard & Winery",
-    logo: "/Harford Vineyard Logo.png",
-    location: "Forest Hill, Maryland",
-    date: "Sunday, November 15, 2026",
-    time: "1:00 PM – 3:30 PM",
-  },
-  {
-    name: "GiftPoke",
-    title: "Tiles Before Turkey — Open Play",
-    logo: "/GiftPoke Logo.png",
-    location: "Lutherville, Maryland",
-    date: "Monday, November 23, 2026",
-    time: "6:00 PM – 8:30 PM",
-  },
+    id: "pop-ups", title: "Pop-Up Events",
+    intro: "Explore a new spot around town. Choose guided play for help with your hands or open play for independent games.",
+    formats: [
+      { id: "guided", title: "Intro & Guided Play Pop-Ups", price: 35, rows: [
+        ["true", "", "01-05"],
+        ["pickles", "Morning", "01-30"],
+        ["pickett", "", "02-13 03-06"],
+        ["harford", "", "03-21 05-23* 06-27*"]
+      ] },
+      { id: "independent", title: "Open Play Pop-Ups", price: 35, openOnly: true, rows: [
+        ["pickett", "", "04-03 05-01 06-05"],
+        ["books", "", "02-15"],
+        ["pickles", "Morning", "03-13"],
+        ["harford", "", "04-11"]
+      ] }
+    ]
+  }
 ];
 
-const beginnerEvents = [
-  {
-    name: "GiftPoke",
-    title: "Beginner instruction at GiftPoke",
-    logo: "/GiftPoke Logo.png",
-    location: "Lutherville, Maryland",
-    date: "Monday, November 16, 2026",
-    description: "Learn the basics of American Mahjong in a welcoming beginner class.",
-    price: 50,
-  },
-  {
-    name: "La Petite Mort Books",
-    title: "Pungs, Pages & Prosecco",
-    logo: "/la-petite-mort-books-logo.png",
-    location: "Cockeysville, Maryland",
-    date: "Sunday, November 22, 2026",
-    time: "10:00 AM – 12:30 PM",
-    description: "An instruction-only American Mahjong learning event for beginners.",
-    price: 35,
-  },
-];
+function EventDate({ value }) {
+  const date = "2027-" + value.replace("*", "");
+  return <time dateTime={date}>
+    {new Date(date).toLocaleDateString("en-US", {weekday:"short", month:"short", day:"numeric", timeZone:"UTC"})}
+    {value.endsWith("*") && <small> · Tentative</small>}
+  </time>;
+}
 
-function VenueLogo({ src, alt, size = "monthly" }) {
-  const sizing = size === "popup" ? "h-24 w-32 sm:h-28 sm:w-36" : "h-20 w-24 sm:h-24 sm:w-28";
+const months = ["January","February","March","April","May","June"];
+const megaDate = "02-20";
+const labels = {
+  "open-play":"Monthly Open Play", lessons:"Intro Lesson",
+  guided:"Intro & Guided Play", independent:"Open Play Pop-Up", collaborations:"Mega Mahj 2"
+};
 
-  return (
-    <div className={`${sizing} flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/10 bg-white p-2.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)] ring-1 ring-white/10`}>
-      <img src={src} alt={alt} className="h-full w-full object-contain" />
+const calendarEntries = groups.flatMap(g => (g.formats ?? [g]).flatMap(group =>
+  group.rows.flatMap(([venue, note, dates]) => dates.split(" ").map(value => ({
+    value, venue: venues[venue][0], note: note === "Morning" ? note : "",
+    kind: g.formats ? (group.openOnly ? "independent" : "guided") : g.id,
+    target: "venue-" + (group.id || g.id) + "-" + venue, price: group.price
+  })))
+)).concat({value: megaDate, venue:"Mega Mahj 2 · Washington, DC", kind:"collaborations", target:"collaborations"})
+  .sort((a,b) => a.value.localeCompare(b.value));
+
+function EventCalendar() {
+  return <details className="event-calendar" open>
+    <summary>Calendar View</summary>
+    <nav aria-label="Choose a month">
+      {months.map(month => <a key={month} href={"#cal-"+month}>{month}</a>)}
+    </nav>
+    <div className="cal-key">
+      {Object.entries(labels).map(([kind,label]) => <span key={kind}><i data-kind={kind}/>{label}</span>)}
+      <span>* Tentative</span>
     </div>
-  );
+    <div className="cal-grid">
+      {months.map((month,index) => {
+        const entries = calendarEntries.filter(e => Number(e.value.slice(0,2)) === index+1);
+        const offset = new Date(2027,index,1).getDay();
+        const count = new Date(2027,index+1,0).getDate();
+        return <div className="cal-month" key={month} id={"cal-"+month}>
+          <h3>{month} <small>2027</small></h3>
+          <div className="cal-days">
+            {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d => <span key={d}>{d}</span>)}
+            {Array.from({length:offset+count},(_,n) => {
+              const day=n-offset+1;
+              const event=entries.find(e => Number(e.value.slice(3,5)) === day);
+              return event ? <a key={n} href={"#"+event.target} data-kind={event.kind}
+                aria-label={[month,day,event.venue,labels[event.kind],event.value.endsWith("*")?"tentative":""].join(" ")}>
+                {day}{event.value.endsWith("*") && "*"}
+              </a> : <span key={n}>{day>0 ? day : ""}</span>;
+            })}
+          </div>
+          <details className="month-list"><summary>View events ({entries.length})</summary>
+          {entries.map(e => <a className="cal-row" key={e.value} href={"#"+e.target}>
+            <span data-kind={e.kind}>{Number(e.value.slice(3,5))}</span>
+            <div>{e.venue}
+              <small>{labels[e.kind]}{e.price && " · $"+e.price}{e.note && " · Morning"}{e.value.endsWith("*") && " · Tentative"}</small>
+            </div>
+          </a>)}
+          </details>
+        </div>;
+      })}
+    </div>
+    <a className="cal-top" href="#events">Back to event categories ↑</a>
+  </details>;
+}
+
+function Events() {
+  return <section id="events" className="schedule">
+    <strong>JANUARY – JUNE 2027</strong>
+    <h2>Upcoming Events</h2>
+    <nav aria-label="Event categories">
+      {groups.map(g => <a key={g.id} href={"#" + g.id}>{g.title}</a>)}
+      <a href="#collaborations">Collaborations & Affiliate Codes</a>
+    </nav>
+    {groups.map(g => <section id={g.id} key={g.id}>
+      <header><h3>{g.title}{g.subtitle && <span className="home-subtitle">{g.subtitle}</span>}</h3>{g.price && <b>${g.price} per person</b>}</header>
+      <p>{g.intro}</p>
+      {(g.formats ?? [g]).map(group => <div key={group.title}>
+        {g.formats && <header className="format-header">
+          <h4 className="format-title">{group.title}</h4>
+          <b>${group.price} per person</b>
+        </header>}
+        {group.openOnly && <p className="play-note"><strong>OPEN PLAY ONLY</strong> You must already know how to play. This is not an instructional event.</p>}
+        <div className="tables">
+        {group.rows.map(([venue, format, dates]) => <article id={"venue-" + (group.id || g.id) + "-" + venue} key={venue + format}>
+          <img src={venues[venue][1]} alt="" />
+          <div>
+            {format && <strong>{format}</strong>}
+            <div className="venue-name">{venues[venue][0]}</div>
+            <div className="dates">{dates.split(" ").map(d => <EventDate key={d} value={d}/>)}</div>
+          </div>
+        </article>)}
+        </div>
+      </div>)}
+      <a className="book" href={registrationUrl} target="_blank" rel="noreferrer">Register for {g.title} ↗</a>
+    </section>)}
+    <section id="collaborations">
+      <h3>Collaborations & Affiliate Codes</h3>
+      <div className="mega">
+        <a href="/events/mega.jpg"><img src="/events/mega.jpg" alt="View the full Mega Mahj 2 tournament flyer"/></a>
+        <div>
+          <strong>WASHINGTON, DC · {new Date("2027-"+megaDate).toLocaleDateString("en-US",{dateStyle:"full",timeZone:"UTC"}).toUpperCase()}</strong>
+          <h3>Mega Mahj 2</h3>
+          <p>Dock 5 at Union Market</p>
+          <p>Play 16 competitive games for $95 or join the beginner-friendly recreational track for 12 games at $85.</p>
+          <p>Save $10 at checkout with our affiliate code</p>
+          <b>BMOREMAHJONG</b><br/>
+          <a className="book" href="https://megamahj.com/" target="_blank" rel="sponsored noreferrer">Register at Mega Mahj ↗</a>
+        </div>
+      </div>
+    </section>
+    <EventCalendar />
+  </section>;
 }
 
 export default function App() {
@@ -157,166 +246,7 @@ export default function App() {
         </div>
       </section>
 
-      <section id="events" className="relative mx-auto max-w-7xl px-6 py-16">
-        <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <p className="text-sm font-black uppercase tracking-[0.25em] text-[#f9c400]">Events</p>
-            <h2 className="mt-3 text-4xl font-black tracking-tight md:text-5xl">Come play with us.</h2>
-          </div>
-          <p className="max-w-xl text-[#fff7df]/70">Join us for recurring monthly Mahjong gatherings or special pop-up events around Baltimore and beyond.</p>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="rounded-[2rem] border border-[#f9c400]/40 bg-[#f9c400]/10 p-7">
-            <p className="text-sm font-black uppercase tracking-[0.2em] text-[#f9c400]">Monthly Events</p>
-            <div className="mt-3 flex items-end gap-2">
-              <span className="text-5xl font-black">$25</span>
-              <span className="pb-1 text-[#fff7df]/65">per person</span>
-            </div>
-            <p className="mt-4 leading-8 text-[#fff7df]/75">
-              Registration and payment are required to reserve a seat. Tickets include a seat at an intro, guided play, or open play table, one drink, one raffle ticket for Mahjong prizes, and a fun Mahjong experience.
-            </p>
-            <a href={registrationUrl} target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center justify-center rounded-full bg-[#f9c400] px-7 py-3 font-black text-black transition hover:scale-[1.02]">
-              Register & Pay for Monthly Events ↗
-            </a>
-          </div>
-
-          <div className="rounded-[2rem] border border-[#d90416]/45 bg-[#d90416]/15 p-7">
-            <p className="text-sm font-black uppercase tracking-[0.2em] text-[#ff6b78]">Pop-Up Events</p>
-            <div className="mt-3 flex items-end gap-2">
-              <span className="text-5xl font-black">$35</span>
-              <span className="pb-1 text-[#fff7df]/65">per person</span>
-            </div>
-            <p className="mt-4 leading-8 text-[#fff7df]/75">
-              Special Mahjong experiences hosted at featured local venues. Check the upcoming pop-ups below for dates and venue details.
-            </p>
-            <a href={registrationUrl} target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center justify-center rounded-full bg-[#d90416] px-7 py-3 font-black text-white shadow-lg shadow-[#d90416]/20 transition hover:scale-[1.02]">
-              Register & Pay for Pop-Up Events ↗
-            </a>
-          </div>
-        </div>
-
-        <div className="mt-12 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-black uppercase tracking-[0.25em] text-[#f9c400]">Monthly Events</p>
-            <h3 className="mt-2 text-3xl font-black">Our recurring tables</h3>
-          </div>
-          <span className="hidden rounded-full border border-[#f9c400]/30 px-4 py-2 text-sm font-black text-[#f9c400] sm:inline">$25 per person</span>
-        </div>
-
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
-          <article className="rounded-[2rem] border border-[#f9c400]/25 bg-white/5 p-7 shadow-xl">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
-                <VenueLogo src="/Peabody Logo.png" alt="Peabody Heights Brewery logo" />
-                <div>
-                  <p className="text-sm font-black uppercase tracking-[0.2em] text-[#f9c400]">2nd Monday of each month</p>
-                  <h4 className="mt-2 text-2xl font-black">Peabody Heights Brewery</h4>
-                </div>
-              </div>
-              <span className="w-fit rounded-full bg-[#f9c400] px-4 py-2 text-sm font-black text-black">6:00 PM – 8:30 PM</span>
-            </div>
-            <p className="mt-5 leading-8 text-[#fff7df]/78">
-              Intro to American Mahjong and guided play American Mahjong tables.
-            </p>
-            <div className="mt-5 rounded-2xl bg-black/35 p-5">
-              <p className="font-black text-[#f9c400]">Location</p>
-              <p className="mt-2 text-[#fff7df]/75">401 East 30th Street<br />Baltimore, MD 21218</p>
-            </div>
-          </article>
-
-          <article className="rounded-[2rem] border border-[#f9c400]/25 bg-white/5 p-7 shadow-xl">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
-                <VenueLogo src="/Blue Pit Logo.png" alt="Blue Pit BBQ logo" />
-                <div>
-                  <p className="text-sm font-black uppercase tracking-[0.2em] text-[#f9c400]">2nd Thursday of each month</p>
-                  <h4 className="mt-2 text-2xl font-black">Blue Pit BBQ</h4>
-                </div>
-              </div>
-              <span className="w-fit rounded-full bg-[#f9c400] px-4 py-2 text-sm font-black text-black">6:00 PM – 8:30 PM</span>
-            </div>
-            <p className="mt-5 leading-8 text-[#fff7df]/78">
-              Intro to American Mahjong and guided play American Mahjong tables.
-            </p>
-            <div className="mt-5 rounded-2xl bg-black/35 p-5">
-              <p className="font-black text-[#f9c400]">Location</p>
-              <p className="mt-2 text-[#fff7df]/75">1601 Union Ave<br />Baltimore, MD 21211</p>
-            </div>
-          </article>
-
-          <article className="rounded-[2rem] border border-[#f9c400]/25 bg-white/5 p-7 shadow-xl lg:col-span-2">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
-                <VenueLogo src="/Union Craft Logo.png" alt="Union Craft Brewing logo" />
-                <div>
-                  <p className="text-sm font-black uppercase tracking-[0.2em] text-[#f9c400]">3rd Tuesday of each month</p>
-                  <h4 className="mt-2 text-2xl font-black">Union Craft Brewing</h4>
-                </div>
-              </div>
-              <span className="w-fit rounded-full bg-[#f9c400] px-4 py-2 text-sm font-black text-black">6:00 PM – 8:30 PM</span>
-            </div>
-            <p className="mt-5 leading-8 text-[#fff7df]/78">
-              Intro to American Mahjong and guided play American Mahjong tables.
-            </p>
-            <div className="mt-5 rounded-2xl bg-black/35 p-5">
-              <p className="font-black text-[#f9c400]">Location</p>
-              <p className="mt-2 text-[#fff7df]/75">1700 W 41st St<br />Baltimore, MD 21211</p>
-            </div>
-          </article>
-        </div>
-
-        <div className="mt-16 rounded-[2rem] border border-[#d90416]/35 bg-gradient-to-br from-[#d90416]/15 to-white/[0.03] p-7 md:p-9">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#ff6b78]">Pop-Up Events</p>
-              <h3 className="mt-2 text-3xl font-black md:text-4xl">Upcoming pop-ups</h3>
-              <p className="mt-3 max-w-2xl leading-7 text-[#fff7df]/70">Special $35 Mahjong events at featured local venues. Register using the same Bmore Mahjong registration form used for monthly events.</p>
-            </div>
-            <span className="w-fit rounded-full bg-[#d90416] px-5 py-2 text-sm font-black text-white">$35 per person</span>
-          </div>
-
-          <div className="mt-8 grid gap-5 md:grid-cols-2">
-            {popUpEvents.map((event) => (
-              <article key={`${event.name}-${event.date}`} className="flex flex-col gap-5 rounded-[1.5rem] border border-white/10 bg-black/30 p-6 shadow-xl sm:flex-row sm:items-center">
-                <VenueLogo src={event.logo} alt={`${event.name} logo`} size="popup" />
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-[#ff6b78]">{event.type || "Upcoming Pop-Up"}</p>
-                  <h4 className="mt-1 text-xl font-black">{event.name}</h4>
-                  {event.title && <p className="mt-1 font-semibold text-[#fff7df]">{event.title}</p>}
-                  <p className="mt-2 text-sm text-[#fff7df]/60">{event.location}</p>
-                  <p className="mt-2 text-base font-black text-[#fff7df]">{event.date}</p>
-                  <p className="mt-1 text-sm font-semibold text-[#fff7df]/70">{event.time || "Event time coming soon"}</p>
-                  {event.details && <p className="mt-3 text-sm leading-6 text-[#fff7df]/75">{event.details}</p>}
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-12 rounded-[2rem] border border-[#f9c400]/35 bg-[#f9c400]/10 p-7 md:p-9">
-          <p className="text-sm font-black uppercase tracking-[0.25em] text-[#f9c400]">Special Instruction</p>
-          <h3 className="mt-2 text-3xl font-black md:text-4xl">Mahjong for Beginners</h3>
-          <div className="mt-7 grid gap-5 md:grid-cols-2">
-            {beginnerEvents.map((event) => (
-              <article key={`${event.name}-${event.date}`} className="flex flex-col gap-6 rounded-[1.5rem] border border-white/10 bg-black/30 p-6 sm:flex-row sm:items-center">
-                <VenueLogo src={event.logo} alt={`${event.name} logo`} size="popup" />
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-[#f9c400]">Instruction Only</p>
-                  <h4 className="mt-1 text-xl font-black">{event.name}</h4>
-                  <p className="mt-1 font-semibold">{event.title}</p>
-                  <p className="mt-2 text-sm text-[#fff7df]/65">{event.location}</p>
-                  <p className="mt-2 font-black">{event.date}</p>
-                  <p className="mt-1 text-sm font-semibold text-[#fff7df]/70">{event.time || "Event time coming soon"}</p>
-                  <p className="mt-4 leading-7 text-[#fff7df]/75">{event.description}</p>
-                  <p className="mt-3 font-black text-[#f9c400]">${event.price} per person for this instruction event</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
+      <Events />
       <section id="private-events" className="relative mx-auto max-w-7xl px-6 py-16">
         <div className="rounded-[2rem] border border-[#f9c400]/35 bg-white/5 p-8 md:p-10">
           <p className="text-sm font-black uppercase tracking-[0.25em] text-[#f9c400]">Private Events</p>
@@ -362,5 +292,6 @@ export default function App() {
     </main>
   );
 }
+
 
 
